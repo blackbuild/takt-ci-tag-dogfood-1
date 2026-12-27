@@ -1,0 +1,20 @@
+plugins {
+    id 'com.blackbuild.takt.version' version '0.1.1-rc.999999'
+}
+
+if (providers.gradleProperty('finalCommit').present) {
+    versionPolicy.buildFinal(
+        providers.gradleProperty('finalCommit').get(),
+        providers.gradleProperty('finalLine').get(),
+        providers.gradleProperty('finalVersion').get()
+    )
+}
+
+def rootVersion = version.toString()
+def childVersion = project(':child').version.toString()
+tasks.register('showProjectVersions') {
+    doLast {
+        println "root=$rootVersion"
+        println "child=$childVersion"
+    }
+}

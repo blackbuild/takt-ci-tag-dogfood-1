@@ -1,0 +1,8 @@
+pluginManagement {
+    repositories {
+        maven { url = uri('.gradle/candidate-maven') }
+    }
+}
+
+rootProject.name = 'takt-tag-dogfood'
+include 'child'
