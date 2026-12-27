@@ -1,0 +1,14 @@
+name: Takt ordinary context dogfood
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/context-probe.yml
+    with:
+      context: push

@@ -2,6 +2,9 @@ plugins {
     id 'com.blackbuild.takt.version' version '0.1.1-rc.999999'
 }
 
+// The synthetic fixture has no release candidate tag for its next version.
+versionPolicy.requireMainRc.set(false)
+
 if (providers.gradleProperty('finalCommit').present) {
     versionPolicy.buildFinal(
         providers.gradleProperty('finalCommit').get(),

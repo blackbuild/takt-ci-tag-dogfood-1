@@ -1,0 +1,69 @@
+name: Takt context probe
+
+on:
+  workflow_call:
+    inputs:
+      context:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    name: Java ${{ matrix.java }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - java: 17
+            jdks: '17'
+          - java: 21
+            jdks: |
+              17
+              21
+    steps:
+      - name: Record raw event facts
+        shell: bash
+        run: |
+          printf '%s\n' "event=$GITHUB_EVENT_NAME" "ref=$GITHUB_REF" "github_sha=$GITHUB_SHA" \
+            "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          jq -c '{ref, after, number, pr: (.pull_request | {base, head, merge_commit_sha} |
+            {base: .base.ref, base_sha: .base.sha, head: .head.ref, head_sha: .head.sha, merge_commit_sha})}' \
+            "$GITHUB_EVENT_PATH"
+      - name: Check out the fixture
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.context == 'pr-source' && github.event.pull_request.head.sha || '' }}
+          path: fixture
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the ordinary event commit detached
+        if: inputs.context == 'push'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: fixture-detached
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the exact public Takt producer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: blackbuild/takt
+          ref: baf8f0eb2f07c20984c23c543103d3d5ab536f86
+          path: producer
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.jdks }}
+      - name: Build and verify the candidate
+        shell: bash
+        working-directory: fixture
+        env:
+          PROBE_CONTEXT: ${{ inputs.context }}
+          PR_SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash probe-context.sh "$PROBE_CONTEXT" ../producer ../fixture-detached
