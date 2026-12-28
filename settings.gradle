@@ -1,0 +1,10 @@
+pluginManagement {
+    repositories {
+        maven { url = uri(providers.environmentVariable('WITNESS_MAVEN').get()) }
+    }
+    plugins {
+        id 'com.blackbuild.takt.version' version providers.environmentVariable('WITNESS_PLUGIN_VERSION').get()
+    }
+}
+rootProject.name = 'native-stack-witness'
+include 'child'
