@@ -1,0 +1,46 @@
+name: Native stack candidate verify
+
+on:
+  pull_request:
+    types: [opened, synchronize, stacked]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.head_ref == 'codex/takt-60-stack-witness-20261228/upper'
+    name: Verify (Java ${{ matrix.java }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        java: [17, 21]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: fixture
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: blackbuild/takt
+          ref: 0a0e981b9cee490f72e2a5da0b141aebe6a2dd7b
+          path: producer
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: |
+            ${{ matrix.java == 17 && '21' || '17' }}
+            ${{ matrix.java }}
+      - name: Verify the exact candidate on the native event checkout
+        shell: bash
+        working-directory: fixture
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: maintenance.auto
+          GIT_CONFIG_VALUE_0: 'false'
+        run: bash verify-candidate.sh ../producer

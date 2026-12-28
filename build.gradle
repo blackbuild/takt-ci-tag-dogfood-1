@@ -1,0 +1,16 @@
+plugins {
+    id 'base'
+    id 'com.blackbuild.takt.version'
+}
+
+def loaded = plugins.findPlugin('com.blackbuild.takt.version').class.protectionDomain.codeSource.location.toURI()
+def rootVersion = version.toString()
+def childVersion = project(':child').version.toString()
+
+tasks.register('verifyWitness') {
+    doLast {
+        println "RESOLVED_JAR=" + new File(loaded).absolutePath
+        println "ROOT_VERSION=" + rootVersion
+        println "CHILD_VERSION=" + childVersion
+    }
+}
