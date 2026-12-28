@@ -1,0 +1,37 @@
+name: Native stack witness
+
+on:
+  pull_request:
+    types: [opened, synchronize, stacked]
+
+permissions:
+  contents: read
+
+jobs:
+  observe:
+    if: startsWith(github.head_ref, 'codex/takt-60-stack-witness-20261228/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Record the event and tested Git commits
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'EVENT_NAME=%s\nEVENT_REF=%s\nEVENT_BASE_REF=%s\nEVENT_HEAD_REF=%s\nEVENT_SHA=%s\n' \
+            "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_BASE_REF" "$GITHUB_HEAD_REF" "$GITHUB_SHA"
+          jq -c '{action, number, pull_request: {
+            base: (.pull_request.base | {ref, sha}),
+            head: (.pull_request.head | {ref, sha}),
+            stack: (.pull_request.stack | if . == null then null else {number, position, size, base: .base.ref} end)
+          }}' "$GITHUB_EVENT_PATH"
+          git show --no-patch --format='CHECKOUT=%H PARENTS=%P TREE=%T' HEAD
+          git show --no-patch --format='FIRST_PARENT=%H PARENTS=%P TREE=%T' HEAD^1
+          target=$(jq -er '.pull_request.base.ref' "$GITHUB_EVENT_PATH")
+          git check-ref-format "refs/heads/$target"
+          printf 'RAW_TARGET_TRACKING=%s\n' "$(git rev-parse --verify "refs/remotes/origin/$target^{commit}")"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse --is-shallow-repository)" = false
