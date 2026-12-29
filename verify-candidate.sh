@@ -45,8 +45,8 @@ size=$(jq -er '.pull_request.stack.size' "$GITHUB_EVENT_PATH")
 [[ $GITHUB_REF == "refs/pull/$id/merge" && $GITHUB_BASE_REF == "$trunk" ]]
 [[ $GITHUB_SHA == "$(git rev-parse HEAD)" && $(git rev-parse --is-shallow-repository) == false ]]
 test "$size" = 4
-case "$id:$position" in
-    5:3|6:4) ;;
+case "$GITHUB_HEAD_REF:$position" in
+    codex/takt-60-stack-witness-20261228/layer-3:3|codex/takt-60-stack-witness-20261228/layer-4:4) ;;
     *) exit 1 ;;
 esac
 test "$(git rev-parse HEAD^2)" = "$upper_source"
