@@ -9,7 +9,9 @@ permissions:
 
 jobs:
   verify:
-    if: github.head_ref == 'codex/takt-60-stack-witness-20261228/upper'
+    if: >-
+      github.head_ref == 'codex/takt-60-stack-witness-20261228/layer-3' ||
+      github.head_ref == 'codex/takt-60-stack-witness-20261228/layer-4'
     name: Verify (Java ${{ matrix.java }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
