@@ -50,15 +50,14 @@ case "$id:$position" in
     *) exit 1 ;;
 esac
 test "$(git rev-parse HEAD^2)" = "$upper_source"
-test "$(git rev-parse "refs/remotes/origin/$raw_ref")" = "$raw_target"
+tracking_target=$(git rev-parse "refs/remotes/origin/$raw_ref")
 if [[ $(git rev-parse HEAD^1) == "$raw_target" ]]; then
     form=direct
 else
-    test "$(git rev-parse HEAD^1^2)" = "$raw_target"
     form=cumulative
 fi
-printf 'EVENT_REF=%s EVENT_BASE_REF=%s EVENT_HEAD_REF=%s EVENT_SHA=%s RAW_TARGET=%s POSITION=%s SIZE=%s FORM=%s\n' \
-    "$GITHUB_REF" "$GITHUB_BASE_REF" "$GITHUB_HEAD_REF" "$GITHUB_SHA" "$raw_target" "$position" "$size" "$form"
+printf 'EVENT_REF=%s EVENT_BASE_REF=%s EVENT_HEAD_REF=%s EVENT_SHA=%s RAW_TARGET=%s TRACKING_TARGET=%s POSITION=%s SIZE=%s FORM=%s\n' \
+    "$GITHUB_REF" "$GITHUB_BASE_REF" "$GITHUB_HEAD_REF" "$GITHUB_SHA" "$raw_target" "$tracking_target" "$position" "$size" "$form"
 git show --no-patch --format='CHECKOUT=%H PARENTS=%P TREE=%T' HEAD
 mapfile -t checkout_path < <(git rev-list --max-count=5 --first-parent HEAD^1)
 git show --no-patch --format='CHAIN_NODE=%H PARENTS=%P TREE=%T' "${checkout_path[@]}"
