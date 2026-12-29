@@ -40,15 +40,28 @@ raw_ref=$(jq -er '.pull_request.base.ref' "$GITHUB_EVENT_PATH")
 raw_target=$(jq -er '.pull_request.base.sha' "$GITHUB_EVENT_PATH")
 upper_source=$(jq -er '.pull_request.head.sha' "$GITHUB_EVENT_PATH")
 trunk=$(jq -er '.pull_request.stack.base.ref' "$GITHUB_EVENT_PATH")
+position=$(jq -er '.pull_request.stack.position' "$GITHUB_EVENT_PATH")
+size=$(jq -er '.pull_request.stack.size' "$GITHUB_EVENT_PATH")
 [[ $GITHUB_REF == "refs/pull/$id/merge" && $GITHUB_BASE_REF == "$trunk" ]]
 [[ $GITHUB_SHA == "$(git rev-parse HEAD)" && $(git rev-parse --is-shallow-repository) == false ]]
+test "$size" = 4
+case "$id:$position" in
+    5:3|6:4) ;;
+    *) exit 1 ;;
+esac
 test "$(git rev-parse HEAD^2)" = "$upper_source"
-test "$(git rev-parse HEAD^1^2)" = "$raw_target"
 test "$(git rev-parse "refs/remotes/origin/$raw_ref")" = "$raw_target"
-git rev-list --first-parent "refs/remotes/origin/$trunk" | grep -Fx "$(git rev-parse HEAD^1^1)"
-printf 'EVENT_REF=%s EVENT_BASE_REF=%s EVENT_HEAD_REF=%s EVENT_SHA=%s RAW_TARGET=%s\n'     "$GITHUB_REF" "$GITHUB_BASE_REF" "$GITHUB_HEAD_REF" "$GITHUB_SHA" "$raw_target"
+if [[ $(git rev-parse HEAD^1) == "$raw_target" ]]; then
+    form=direct
+else
+    test "$(git rev-parse HEAD^1^2)" = "$raw_target"
+    form=cumulative
+fi
+printf 'EVENT_REF=%s EVENT_BASE_REF=%s EVENT_HEAD_REF=%s EVENT_SHA=%s RAW_TARGET=%s POSITION=%s SIZE=%s FORM=%s\n' \
+    "$GITHUB_REF" "$GITHUB_BASE_REF" "$GITHUB_HEAD_REF" "$GITHUB_SHA" "$raw_target" "$position" "$size" "$form"
 git show --no-patch --format='CHECKOUT=%H PARENTS=%P TREE=%T' HEAD
-git show --no-patch --format='PREDECESSOR=%H PARENTS=%P TREE=%T' HEAD^1
+mapfile -t checkout_path < <(git rev-list --max-count=5 --first-parent HEAD^1)
+git show --no-patch --format='CHAIN_NODE=%H PARENTS=%P TREE=%T' "${checkout_path[@]}"
 
 snapshot() {
     git for-each-ref --format='%(refname) %(objectname) %(symref)'
